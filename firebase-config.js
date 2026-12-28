@@ -1,11 +1,10 @@
 // Dados do projeto Firebase deste app.
-// Cole aqui os valores de Configurações do projeto → Seus apps → app Web (veja o LEIAME.md).
 // É normal estes dados ficarem visíveis no site: quem protege os dados são as regras (firestore.rules).
 export const firebaseConfig = {
-  apiKey: "COLE_AQUI",
-  authDomain: "COLE_AQUI",
-  projectId: "COLE_AQUI",
-  storageBucket: "COLE_AQUI",
-  messagingSenderId: "COLE_AQUI",
-  appId: "COLE_AQUI"
+  apiKey: "AIzaSyB_rAVYcwv16klACvpKh25abMDb5msEcm0",
+  authDomain: "tarefas-financas.firebaseapp.com",
+  projectId: "tarefas-financas",
+  storageBucket: "tarefas-financas.firebasestorage.app",
+  messagingSenderId: "667331201227",
+  appId: "1:667331201227:web:5ed363bce23cf50462b34e"
 };

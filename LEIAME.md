@@ -1,0 +1,22 @@
+# Tarefas e finanças
+
+App para celular com lista de tarefas e controle financeiro mensal. É HTML puro, sem etapa de build, hospedado no GitHub Pages, com os dados no Firestore.
+
+- `index.html`: telas e regras do app.
+- `dados.js`: login do Google, Firestore e cópia de segurança.
+- `firebase-config.js`: dados do projeto Firebase.
+- `firestore.rules`: quem pode ler e gravar.
+- `sw.js` e `manifest.webmanifest`: instalação na tela inicial e uso sem internet.
+
+**Este repositório é público. Não coloque nele lançamentos, valores nem e-mail.**
+
+## Ligar ao Firebase
+
+1. No [console do Firebase](https://console.firebase.google.com), crie um projeto.
+2. Em Authentication, ative o login do Google. Em Configurações → Domínios autorizados, adicione o domínio do GitHub Pages (`usuario.github.io`).
+3. Em Firestore Database, crie o banco em modo de produção. Na aba Regras, cole o conteúdo de `firestore.rules`, troque `SEU_EMAIL` pelo seu e-mail e publique.
+4. Em Configurações do projeto → Seus apps, crie um app Web e copie os valores para `firebase-config.js`.
+
+## Testar no computador
+
+`python3 -m http.server` nesta pasta. Com os emuladores do Firebase ligados, abra `http://localhost:8000/?emulador`.

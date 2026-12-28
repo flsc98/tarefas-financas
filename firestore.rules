@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Só o dono lê e grava. Troque SEU_EMAIL pelo seu e-mail do Google ao colar no console do Firebase
+    // (não grave o e-mail neste arquivo, que é público).
+    match /{documento=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email == "SEU_EMAIL"
+        && request.auth.token.email_verified == true;
+    }
+  }
+}

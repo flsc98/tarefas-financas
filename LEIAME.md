@@ -2,7 +2,7 @@
 
 App para celular com lista de tarefas e controle financeiro mensal. É HTML puro, sem etapa de build, hospedado no GitHub Pages, com os dados no Firestore.
 
-- `index.html`: telas e regras do app.
+- `index.html`: telas (Tarefas, Finanças e Ajustes) e regras do app.
 - `dados.js`: login do Google, Firestore e cópia de segurança.
 - `firebase-config.js`: dados do projeto Firebase.
 - `firestore.rules`: quem pode ler e gravar.

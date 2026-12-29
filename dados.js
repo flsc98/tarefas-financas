@@ -88,12 +88,8 @@ $("entrar").onclick = async () => {
 const sai = async () => { await signOut(auth); location.reload(); };
 $("trocar").onclick = sai;
 
-/* ---------- conta e cópia de segurança ---------- */
-const pe = document.createElement("div");
-pe.className = "w hint"; pe.id = "pe";
-pe.innerHTML = '<p>Conectado como <span id="conta"></span>. <button class="link" id="sair">Sair</button></p><p>Cópia de segurança: <button class="link" id="baixar">Baixar</button> &nbsp; <button class="link" id="abrir">Restaurar</button></p><input type="file" id="arq" accept=".json,application/json" hidden><p id="aviso" role="status"></p>';
-document.querySelector("main").append(pe);
-function avisa(t) { $("aviso").textContent = t; }
+/* ---------- conta e cópia de segurança (página Ajustes) ---------- */
+function avisa(t) { $("aviso").textContent = t; window.avisaApp?.(t); }
 $("sair").onclick = sai;
 const leTudo = async () => {
   const docs = {};

@@ -49,7 +49,7 @@ details summary{cursor:pointer;padding:14px 0;font-weight:600;color:var(--soft)}
 .dock{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
 .dock form{display:flex;gap:8px;padding-top:10px}
 .dock .pri{flex:none}
-nav{display:grid;grid-template-columns:1fr 1fr}
+nav{display:grid;grid-template-columns:repeat(3,1fr)}
 nav a{display:grid;place-items:center;min-height:54px;color:var(--soft);text-decoration:none;font-weight:600}
 nav a[aria-current]{color:var(--ink);box-shadow:inset 0 3px var(--fill);margin-top:10px}
 nav a{margin-top:10px}
@@ -85,7 +85,7 @@ fieldset input:checked+span{background:var(--btn);color:var(--btnink);border-col
 @supports(-webkit-touch-callout:none){input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-align:left}}
 @media(max-width:380px){.big{font-size:36px}.io div{font-size:14px}}
 #porta{position:fixed;inset:0;z-index:20;background:var(--top);color:#fff;display:grid;place-items:center;padding:24px;text-align:center}#porta h1{margin-bottom:12px}#porta .pri{background:#f3c6dc;color:#35112f}#porta .link{color:#f3c6dc}#porta div{display:grid;justify-items:center;gap:14px}#porta p{margin:0}
-#guia ol{margin:0;padding-left:22px;display:grid;gap:10px}#pe{margin-top:40px}#pe p{margin:0}#pe button{min-height:44px}
+#guia ol{margin:0;padding-left:22px;display:grid;gap:10px}.aj .hint{margin-top:10px}
 </style></head><body>
 <main>
 <section id="pt">
@@ -96,11 +96,21 @@ fieldset input:checked+span{background:var(--btn);color:var(--btnink);border-col
  <header><div class="w"><div class="mes"><button id="ant" aria-label="Mês anterior">‹</button><div id="mnome"></div><button id="prox" aria-label="Próximo mês">›</button></div><div id="resumo">Carregando…</div></div></header>
  <div class="w" id="fin"></div>
 </section>
+<section id="pa" hidden>
+ <header><div class="w"><h1>Ajustes</h1></div></header>
+ <!-- Cada grupo é uma .aj com título e linhas .row; para um ajuste novo, some outra linha ou outro grupo. -->
+ <div class="w">
+  <section class="aj"><h2>Conta</h2><div class="row"><span class="t">Conectado com o Google<small id="conta"></small></span><button class="link" id="sair">Sair</button></div></section>
+  <section class="aj"><h2>Finanças</h2><div class="row"><button class="t" data-dias>Vencimento dos cartões<small>Dia em que cada fatura vence</small></button><span class="ed"></span></div></section>
+  <section class="aj"><h2>Cópia de segurança</h2><div class="row"><button class="t" id="baixar">Baixar uma cópia<small>Guarda tarefas e finanças em um arquivo</small></button><span class="ed"></span></div><div class="row"><button class="t" id="abrir">Restaurar uma cópia<small>Troca os dados do app pelos do arquivo</small></button><span class="ed"></span></div><input type="file" id="arq" accept=".json,application/json" hidden><p class="hint" id="aviso" role="status"></p></section>
+  <section class="aj" id="ajapp"><h2>Aplicativo</h2><div class="row"><button class="t" data-instalar>Instalar no celular<small>Abre pela tela inicial, em tela cheia</small></button><span class="ed"></span></div></section>
+ </div>
+</section>
 </main>
 <div class="dock"><div class="w">
  <form id="rapida"><input id="novaTarefa" placeholder="Nova tarefa" aria-label="Nova tarefa" autocomplete="off" enterkeyhint="done"><button class="pri">Adicionar</button></form>
  <form id="lancar" hidden><button type="button" class="pri" id="bDesp" style="flex:1">Lançar despesa</button><button type="button" class="pri" id="bRec" style="background:var(--pink);color:var(--ink)">Receita</button></form>
-</div><nav class="w" aria-label="Páginas"><a href="#tarefas" id="nt">Tarefas</a><a href="#financas" id="nf">Finanças</a></nav></div>
+</div><nav class="w" aria-label="Páginas"><a href="#tarefas" id="nt">Tarefas</a><a href="#financas" id="nf">Finanças</a><a href="#ajustes" id="na">Ajustes</a></nav></div>
 <dialog id="dlg"><form id="frm" novalidate></form></dialog>
 <div id="toast" role="status" hidden></div>
 <script type="module" src="dados.js"></script>
@@ -165,6 +175,7 @@ function toast(msg,desfaz,rot='Desfazer'){clearTimeout(tt);const t=$('toast');t.
  if(desfaz){const b=document.createElement('button');b.textContent=rot;b.onclick=()=>{t.hidden=true;desfaz()};t.append(b)}
  t.hidden=false;tt=setTimeout(()=>t.hidden=true,desfaz?7000:4000)}
 
+window.avisaApp=m=>toast(m);
 /* ---------- tarefas ---------- */
 const pend=()=>Object.entries(tarefas).map(([id,t])=>({id,...t})).filter(t=>!t.feita).sort((a,b)=>a.ordem-b.ordem||(a.id<b.id?-1:1));
 // Tarefas por dia da semana (rep 'dias'): aparecem só nos dias marcados; ult guarda o último dia em que foram feitas.
@@ -328,7 +339,7 @@ let salvando=false;
 $('frm').onsubmit=async e=>{e.preventDefault();if(salvando||!form)return;salvando=true;try{const r=await form.f.ok();if(r){$('ferr').textContent=r;$('ferr').hidden=false}else fecha()}finally{salvando=false}};
 
 /* ---------- navegação e eventos ---------- */
-function render(){const fin=location.hash==='#financas';$('pt').hidden=fin;$('pf').hidden=!fin;$('rapida').hidden=fin;$('lancar').hidden=!fin;for(const[a,s]of[[$('nt'),!fin],[$('nf'),fin]])s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');fin?rFin():rTarefas()}
+function render(){const fin=location.hash==='#financas',aj=location.hash==='#ajustes';$('pt').hidden=fin||aj;$('pf').hidden=!fin;$('pa').hidden=!aj;$('rapida').hidden=fin||aj;$('lancar').hidden=!fin;for(const[a,s]of[[$('nt'),!fin&&!aj],[$('nf'),fin],[$('na'),aj]])s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');fin?rFin():aj||rTarefas()}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 document.addEventListener('click',async e=>{const b=e.target.closest('button')||e.target.closest('.row')?.querySelector('button.t');if(!b)return;const d=b.dataset,id=b.closest('[data-id]')?.dataset.id;

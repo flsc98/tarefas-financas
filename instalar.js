@@ -12,12 +12,10 @@ if (!instalado()) {
   caixa.hidden = guarda("instalar-nao") === "1";
   $("agoranao").onclick = () => { guarda("instalar-nao", "1"); caixa.hidden = true; };
 
-  // fica sempre no rodapé e na tela de entrada
-  for (const onde of [$("pe"), document.querySelector("#porta div")]) {
-    const b = document.createElement("button");
-    b.className = "link"; b.dataset.instalar = ""; b.textContent = "Instalar app";
-    onde?.append(b);
-  }
+  // também na tela de entrada; em Ajustes o botão já está na página
+  const b = document.createElement("button");
+  b.className = "link"; b.dataset.instalar = ""; b.textContent = "Instalar app";
+  document.querySelector("#porta div")?.append(b);
 
   const guia = document.createElement("dialog");
   guia.id = "guia";
@@ -34,5 +32,5 @@ if (!instalado()) {
     p.prompt();
     await p.userChoice;
   });
-  addEventListener("appinstalled", () => document.querySelectorAll("#cxinst,[data-instalar]").forEach(x => x.hidden = true));
-}
+  addEventListener("appinstalled", () => document.querySelectorAll("#cxinst,#ajapp,#porta [data-instalar]").forEach(x => x.hidden = true));
+} else $("ajapp").hidden = true;

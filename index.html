@@ -90,6 +90,7 @@ fieldset input:checked+span{background:var(--btn);color:var(--btnink);border-col
 @supports(-webkit-touch-callout:none){input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-align:left}}
 @media(max-width:380px){.big{font-size:36px}.campos{gap:8px}.campos a{padding:12px 10px;font-size:14px}}
 #porta{position:fixed;inset:0;z-index:20;background:var(--top);color:#fff;display:grid;place-items:center;padding:24px;text-align:center}#porta h1{margin-bottom:12px}#porta .pri{background:#f3c6dc;color:#35112f}#porta .link{color:#f3c6dc}#porta div{display:grid;justify-items:center;gap:14px}#porta p{margin:0}
+label.row{font-size:16px;font-weight:400;color:var(--ink);cursor:pointer}.sw{appearance:none;-webkit-appearance:none;flex:none;width:52px;min-height:0;height:32px;padding:0;border-radius:16px;border:0;background:var(--soft);position:relative;cursor:pointer;transition:background .15s}.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--bg);transition:transform .15s}.sw:checked{background:var(--bar)}.sw:checked::after{transform:translateX(20px)}
 #guia ol{margin:0;padding-left:22px;display:grid;gap:10px}.aj .hint{margin-top:10px}
 </style></head><body>
 <main>
@@ -110,7 +111,7 @@ fieldset input:checked+span{background:var(--btn);color:var(--btnink);border-col
  <!-- Cada grupo é uma .aj com título e linhas .row; para um ajuste novo, some outra linha ou outro grupo. -->
  <div class="w">
   <section class="aj"><h2>Conta</h2><div class="row"><span class="t">Conectado com o Google<small id="conta"></small></span><button class="link" id="sair">Sair</button></div></section>
-  <section class="aj"><h2>Finanças</h2><div class="row"><button class="t" data-meios>Meios de pagamento<small>Cartões, vencimentos, PIX e outros</small></button><span class="ed"></span></div></section>
+  <section class="aj"><h2>Finanças</h2><div class="row"><button class="t" data-meios>Meios de pagamento<small>Cartões, vencimentos, PIX e outros</small></button><span class="ed"></span></div><label class="row"><span class="t">Orçamento<small>Mostra o orçamento por categoria em Finanças</small></span><input type="checkbox" role="switch" class="sw" id="sworc" checked></label></section>
   <section class="aj"><h2>Cópia de segurança</h2><div class="row"><button class="t" id="baixar">Baixar uma cópia<small>Guarda tarefas e finanças em um arquivo</small></button><span class="ed"></span></div><div class="row"><button class="t" id="abrir">Restaurar uma cópia<small>Troca os dados do app pelos do arquivo</small></button><span class="ed"></span></div><input type="file" id="arq" accept=".json,application/json" hidden><p class="hint" id="aviso" role="status"></p></section>
   <section class="aj" id="ajapp"><h2>Aplicativo</h2><div class="row"><button class="t" data-instalar>Instalar no celular<small>Abre pela tela inicial, em tela cheia</small></button><span class="ed"></span></div></section>
  </div>
@@ -152,7 +153,7 @@ const DIAS={'vuon card':8,'mercado pago':7};let dias={},okC=false,okK=false,orde
 const chave=p=>(p||'').trim().toLowerCase();
 // Meios de pagamento: config/meios guarda {lista:{chave:{p,n,tipo,dia,fecha,x}}}. A chave e o p nunca mudam e são o que
 // fica na despesa; n é o nome mostrado. Assim, trocar o nome ou apagar um meio não solta as despesas já lançadas.
-let M={};
+let M={},opc={}; // opc = config/app, as opções ligadas ou desligadas em Ajustes
 const TIPO={cartao:'Cartão de crédito',hora:'Pago na hora',boleto:'Boleto ou conta com vencimento'};
 const palpite=k=>!k?'':/^(pix|dinheiro|d[ée]bito)/.test(k)?'hora':/^boleto/.test(k)?'boleto':'cartao';
 const tipoDe=p=>M[chave(p)]?.tipo||palpite(chave(p));
@@ -315,9 +316,10 @@ function rFin(){
  const cs=[...new Set([...CATS,...E.map(e=>e.c)])];
  const orcT=soma(Object.values(D.orc||{}).map(v=>({v})));
  const linha=(n,v,o,b)=>{const u=o?v/o:v?1:0;return`<${b?`button data-cat="${esc(n)}" aria-pressed="${filtro===n}"`:'div'} class="cat ${o&&v>o+.004?'over':''}"><span><b style="font-weight:600">${esc(n)}</b><em><b>${brl(v)}</b>${o?' de '+brl(o):''}</em></span>${o?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,u*100))}%"></i></div>`:''}</${b?'button':'div'}>`};
- let H=`<div class="campos">${campo('receitas','Receitas',tr)}${campo('despesas','Despesas',te)}${campo('reservas','Reservas',soma(reservas(D).map(([,v])=>({v}))))}</div><h2>Orçamento<button data-orc>Ajustar</button></h2>`+cs.map(c=>[c,soma(E.filter(e=>e.c===c)),+(D.orc||{})[c]||0]).filter(([,v,o])=>v||o).map(([c,v,o])=>linha(c,v,o,1)).join('');
+ let H=`<div class="campos">${campo('receitas','Receitas',tr)}${campo('despesas','Despesas',te)}${campo('reservas','Reservas',soma(reservas(D).map(([,v])=>({v}))))}</div>`;
+ if(opc.orcamento!==false){H+=`<h2>Orçamento<button data-orc>Ajustar</button></h2>`+cs.map(c=>[c,soma(E.filter(e=>e.c===c)),+(D.orc||{})[c]||0]).filter(([,v,o])=>v||o).map(([c,v,o])=>linha(c,v,o,1)).join('');
  const gast=soma(E.filter(e=>e.c!=='Caixinha')),oG=orcT-(+(D.orc||{}).Caixinha||0);
- if(oG)H+=`<p class="hint" style="margin-top:8px">${gast>oG?`Passou ${brl(gast-oG)} do orçamento de ${brl(oG)}.`:`Restam ${brl(oG-gast)} do orçamento de ${brl(oG)}.`}</p>`;
+ if(oG)H+=`<p class="hint" style="margin-top:8px">${gast>oG?`Passou ${brl(gast-oG)} do orçamento de ${brl(oG)}.`:`Restam ${brl(oG-gast)} do orçamento de ${brl(oG)}.`}</p>`}
  const L=doMes(mes),fp=soma(L.map(e=>({v:e.falta}))),vv=mes>=INICIO;
  if(L.length)H+=`<h2>Contas do mês<button data-meios>Vencimentos</button></h2><ul>${L.map(e=>`<li class="row">${vv?ckConta(e):''}<${e.fat?'span':'button'} class="t" ${e.fat?'':`data-desp="${esc(e.id)}" data-m="${mes}"`}>${esc(e.n)}<small class="${e.falta&&e.venc&&e.venc<=hoje()?'late':''}">${!e.falta&&vv?'Paga':e.venc?'Vence '+esc(curto(e.venc)):vv?'Sem vencimento, toque para definir':'Conta avulsa'}</small></${e.fat?'span':'button'}><span class="v">${brl(e.v)}</span></li>`).join('')}</ul>${vv?`<p class="hint" style="margin-top:8px">${fp?`Falta pagar ${brl(fp)}.`:'Tudo pago.'} Já saiu ${brl(soma(E.filter(e=>e.c!=='Caixinha'))-fp)}.</p>`:''}`;
  H+=`<h2>Despesas${filtro?`<button data-cat="${esc(filtro)}">Ver todas</button>`:''}</h2><input id="busca" type="search" placeholder="Buscar despesa" aria-label="Buscar despesa" value="${esc(busca)}"><ul id="ldesp"></ul>`;
@@ -423,6 +425,7 @@ function render(){const sub=subPag(),h=sub==='meios'?'#ajustes':sub?'#financas':
  $('pt').hidden=fin||aj;$('pf').hidden=!fin||!!sub;$('pa').hidden=!aj||!!sub;$('ps').hidden=!sub;$('rapida').hidden=fin||aj;$('lancar').hidden=!fin||!!sub;$('somar').hidden=!sub;
  for(const[a,s]of[[$('nt'),!fin&&!aj],[$('nf'),fin],[$('na'),aj]])s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
  if(sub)$('fin').innerHTML='';else $('scorpo').innerHTML='';
+ $('sworc').checked=opc.orcamento!==false;
  sub?rSub():fin?rFin():aj||rTarefas()}
 addEventListener('hashchange',()=>{filtro=filtroP=busca='';render();scrollTo(0,0)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
@@ -444,6 +447,8 @@ const vai=n=>{mes=addM(mes,n);filtro=filtroP=busca='';render()};
 $('ant').onclick=()=>vai(-1);$('prox').onclick=()=>vai(1);
 const lanca=t=>okM?abre(t):toast('Suas finanças ainda estão carregando.');
 $('bDesp').onclick=()=>lanca('desp');$('bRec').onclick=()=>lanca('rec');
+// Desligar só esconde: os valores do orçamento continuam guardados.
+$('sworc').onchange=e=>{if(!okK){e.target.checked=!e.target.checked;return toast('Ainda carregando. Tente de novo.')}const v=e.target.checked;opc={...opc,orcamento:v};grava('config/app','update',{orcamento:v});toast(v?'Orçamento ligado':'Orçamento desligado. Os valores continuam guardados.')};
 $('bSub').onclick=()=>{const n=subPag();if(!okM||n==='meios'&&!okK)return toast('Ainda carregando. Tente de novo.');if(n==='reservas'&&!meses[mes])return toast('Monte o mês antes de adicionar uma reserva.');SUB[n].add()};
 
 /* ---------- dados ---------- */
@@ -457,7 +462,7 @@ function inicia(st){
   const demora=setTimeout(()=>{if(!okT||!okM){erro='Está demorando para carregar. Confira a internet.';render()}},10000);
   const falha=()=>{clearTimeout(demora);erro='Não consegui abrir seus dados. Feche e abra o app de novo.';render();if(okT||okM)toast(erro)};
   const pega=(col,f)=>db.collection(col).limit(1000).onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;f(Object.fromEntries(s.docs.map(d=>[d.id,d.data()])),!s.metadata.fromCache);if(okT&&okM)clearTimeout(demora);render();retoma()},falha);
-  pega('config',(d,f)=>{dias=d.cartoes?.dias||{};M=d.meios?.lista||{};okK=true;ordemP=d.ordem?.pos||{};temOrdem=!!d.ordem;okC=f});pega('tarefas',(d)=>{tarefas=d;okT=true});pega('compras',(d,f)=>{meses=d;okM=true;firme=f});
+  pega('config',(d,f)=>{dias=d.cartoes?.dias||{};M=d.meios?.lista||{};opc=d.app||{};okK=true;ordemP=d.ordem?.pos||{};temOrdem=!!d.ordem;okC=f});pega('tarefas',(d)=>{tarefas=d;okT=true});pega('compras',(d,f)=>{meses=d;okM=true;firme=f});
  })()}
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({v:2,mes,nova:$('novaTarefa').value,form:form&&$('dlg').open?{tipo:form.tipo,id:form.id,m:form.m,vals:Object.fromEntries([...$('frm').querySelectorAll('input,select')].map(c=>[c.id,c.type==='checkbox'?c.checked:c.value]))}:null}));

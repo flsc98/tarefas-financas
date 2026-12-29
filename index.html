@@ -149,7 +149,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=s=>{s=String(s).replace(/[R$\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return /^-?\d+(\.\d+)?$/.test(s)?+s:NaN};
 // PIX, dinheiro e débito já saem pagos na hora, menos as contas fixas. Cartão é pago na fatura.
 const INICIO='2026-12'; // antes disso o app não acompanha o que foi pago
-const DIAS={'vuon card':8,'mercado pago':7};let dias={},okC=false,okK=false,ordemP={},temOrdem=false;
+// Sugestões da conta principal; uma conta nova (db.propria) começa só com PIX e dinheiro.
+let SUG={meios:['Nubank','Vuon Card','Mercado Pago'],dias:{'vuon card':8,'mercado pago':7},fecha:k=>/^vuon/.test(k)?28:0};let dias={},okC=false,okK=false,ordemP={},temOrdem=false;
 const chave=p=>(p||'').trim().toLowerCase();
 // Meios de pagamento: config/meios guarda {lista:{chave:{p,n,tipo,dia,fecha,x}}}. A chave e o p nunca mudam e são o que
 // fica na despesa; n é o nome mostrado. Assim, trocar o nome ou apagar um meio não solta as despesas já lançadas.
@@ -157,14 +158,14 @@ let M={},opc={}; // opc = config/app, as opções ligadas ou desligadas em Ajust
 const TIPO={cartao:'Cartão de crédito',hora:'Pago na hora',boleto:'Boleto ou conta com vencimento'};
 const palpite=k=>!k?'':/^(pix|dinheiro|d[ée]bito)/.test(k)?'hora':/^boleto/.test(k)?'boleto':'cartao';
 const tipoDe=p=>M[chave(p)]?.tipo||palpite(chave(p));
-const diaDe=k=>M[k]?.dia||dias[k]||DIAS[k]||10;
-const fechaDe=k=>M[k]?M[k].fecha||0:/^vuon/.test(k)?28:0;
+const diaDe=k=>M[k]?.dia||dias[k]||SUG.dias[k]||10;
+const fechaDe=k=>M[k]?M[k].fecha||0:SUG.fecha(k);
 const nomeP=p=>M[chave(p)]?.n||(p||'').trim();
 const aVista=p=>tipoDe(p)==='hora';
 const ehCartao=p=>tipoDe(p)==='cartao';
 const pagoJa=(p,c)=>aVista(p)&&c!=='Despesas fixas';
 function meios(){ // os cadastrados e os que já aparecem em alguma despesa, os mais usados primeiro
- const U={};for(const p of['Nubank','Vuon Card','Mercado Pago','PIX','Dinheiro'])U[chave(p)]??={p,uso:0};
+ const U={};for(const p of[...SUG.meios,'PIX','Dinheiro'])U[chave(p)]??={p,uso:0};
  Object.keys(meses).sort().reverse().forEach(m=>vivos(meses[m].desp).forEach(e=>{const k=chave(e.p);if(k)(U[k]??={p:e.p.trim(),uso:0}).uso++}));
  for(const k in dias)U[k]??={p:cap(k),uso:0};
  for(const k in M)U[k]={uso:0,...U[k],p:M[k].p};
@@ -363,7 +364,7 @@ const lista=(id,vs)=>`<datalist id="${id}">${[...new Set(vs.filter(Boolean))].ma
 const todas=t=>Object.keys(meses).sort().reverse().flatMap(m=>vivos(meses[m][t]));
 const botoes=(del)=>`<p class="err" id="ferr" role="alert" hidden></p><div class="act">${del?`<button type="button" class="late" id="fdel">Apagar</button>`:''}<button type="button" id="fcan">Cancelar</button><button class="pri">Salvar</button></div>`;
 function opMes(sel){const a=addM(hoje().slice(0,7),0),s=new Set([sel,...Object.keys(meses)]);for(let i=-1;i<4;i++)s.add(addM(a,i));return[...s].sort().reverse().map(k=>`<option value="${k}" ${k===sel?'selected':''}>${nomeMes(k)}</option>`).join('')}
-function opMeio(e){const T=meios(),k=e?chave(e.p):'nubank',L=T.filter(o=>!o.x||e&&o.k===k),s=e||L.some(o=>o.k===k)?k:L[0]?.k;
+function opMeio(e){const T=meios(),k=e?chave(e.p):chave(SUG.meios[0]),L=T.filter(o=>!o.x||e&&o.k===k),s=e||L.some(o=>o.k===k)?k:L[0]?.k;
  return(s?'':'<option value="">Não informado</option>')+L.map(o=>`<option value="${esc(o.k)}" ${o.k===s?'selected':''}>${esc(o.n)}</option>`).join('')+'<option value="+">Adicionar outro…</option>'}
 const F={
  tarefa(id){const t=tarefas[id];if(!t)return;return{h:`<h3>Editar tarefa</h3><label>Tarefa<input id="ft" value="${esc(t.t)}"></label><div class="two"><label id="lprazo">Prazo<input id="fv" type="date" value="${esc(t.venc)}"></label><label>Repetir<select id="fr"><option value="">Não repete</option>${Object.entries(REP).map(([k,v])=>`<option value="${k}" ${t.rep===k?'selected':''}>${cap(v)}</option>`).join('')}<option value="dias" ${t.rep==='dias'?'selected':''}>Dias da semana</option></select></label></div><fieldset id="fsem"><legend>Aparece em</legend>${ORD.map(d=>`<label><input type="checkbox" id="s${d}" aria-label="${SEM[d]}" ${(t.dias||[]).includes(d)?'checked':''}><span>${SEM[d].slice(0,3)}</span></label>`).join('')}</fieldset><div class="two"><label>Início<input id="fi" type="time" value="${esc(t.ini)}"></label><label>Término<input id="ff" type="time" value="${esc(t.fim)}"></label></div><button type="button" class="link" id="ftopo" style="justify-self:start">Mover para o topo</button>${botoes(1)}`,
@@ -459,6 +460,7 @@ function inicia(st){
  render();
  (async()=>{db=await(window.abreBanco?window.abreBanco():window.claude?.use?.('db'))??null;
   if(!db){erro='Não consegui abrir seus dados neste aparelho.';render();return}
+  if(db.propria)SUG={meios:[],dias:{},fecha:()=>0};
   const demora=setTimeout(()=>{if(!okT||!okM){erro='Está demorando para carregar. Confira a internet.';render()}},10000);
   const falha=()=>{clearTimeout(demora);erro='Não consegui abrir seus dados. Feche e abra o app de novo.';render();if(okT||okM)toast(erro)};
   const pega=(col,f)=>db.collection(col).limit(1000).onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;f(Object.fromEntries(s.docs.map(d=>[d.id,d.data()])),!s.metadata.fromCache);if(okT&&okM)clearTimeout(demora);render();retoma()},falha);

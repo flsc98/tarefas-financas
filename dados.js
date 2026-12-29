@@ -4,7 +4,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator,
-  collection, doc, getDocs, onSnapshot, setDoc, deleteDoc, writeBatch
+  collection, doc, getDocs, getDocFromServer, onSnapshot, setDoc, deleteDoc, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth, connectAuthEmulator, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut
@@ -42,6 +42,25 @@ if (configurado) {
   }
 }
 
+/* ---------- onde ficam os dados de cada conta ---------- */
+// O dono usa as coleções da raiz. A outra conta usa pessoas/{uid}/..., um espaço só dela.
+// Quem decide é o banco (firestore.rules): o app pergunta ao servidor uma vez por aparelho e guarda a resposta.
+// Nada aparece antes disso, para uma conta nunca ver a cópia offline da outra no mesmo aparelho.
+let base = "";
+const lugar = uid => "lugar:" + uid;
+async function achaBase(uid) {
+  const salvo = localStorage.getItem(lugar(uid));
+  if (salvo !== null) return salvo;
+  for (const b of ["", `pessoas/${uid}/`]) {
+    try { await getDocFromServer(doc(db, b + "config/app")); }
+    catch (e) { if (e.code === "permission-denied") continue; throw e; }
+    localStorage.setItem(lugar(uid), b);
+    return b;
+  }
+  return null;
+}
+const semAcesso = () => tela(`A conta ${auth.currentUser?.email ?? ""} não tem acesso a este app.`, false, true);
+
 /* ---------- gravação ---------- */
 // Sem internet a gravação já vale no aparelho e sobe depois, então não fica esperando a resposta.
 function envia(p) {
@@ -50,14 +69,14 @@ function envia(p) {
 }
 const banco = {
   doc: c => ({
-    set: d => envia(setDoc(doc(db, c), d)),
-    update: d => envia(setDoc(doc(db, c), d, { merge: true })),
-    delete: () => envia(deleteDoc(doc(db, c)))
+    set: d => envia(setDoc(doc(db, base + c), d)),
+    update: d => envia(setDoc(doc(db, base + c), d, { merge: true })),
+    delete: () => envia(deleteDoc(doc(db, base + c)))
   }),
   collection: nome => ({
     limit: () => ({
-      onSnapshot: (ok, erro) => onSnapshot(collection(db, nome), { includeMetadataChanges: true }, ok, e => {
-        if (e.code === "permission-denied") tela(`A conta ${auth.currentUser?.email ?? ""} não tem acesso a este app.`, false, true);
+      onSnapshot: (ok, erro) => onSnapshot(collection(db, base + nome), { includeMetadataChanges: true }, ok, e => {
+        if (e.code === "permission-denied") { localStorage.removeItem(lugar(auth.currentUser?.uid)); semAcesso(); }
         erro?.(e);
       })
     })
@@ -67,8 +86,20 @@ const banco = {
 window.abreBanco = () => new Promise(pronto => {
   if (!configurado) { tela("Falta ligar o app ao Firebase. O passo a passo está no LEIAME.md."); return; }
   getRedirectResult(auth).catch(() => {});
-  onAuthStateChanged(auth, u => {
+  onAuthStateChanged(auth, async u => {
     if (!u) { tela("Entre com a sua conta do Google para ver seus dados.", true); return; }
+    tela("Abrindo…");
+    let b;
+    try { b = await achaBase(u.uid); }
+    catch (e) {
+      console.error(e);
+      tela("Não consegui falar com o banco de dados. Confira a internet e abra o app de novo.", false, true);
+      addEventListener("online", () => location.reload(), { once: true });
+      return;
+    }
+    if (b === null) return semAcesso();
+    base = b;
+    banco.propria = !!b;
     porta.hidden = true;
     $("conta").textContent = u.email;
     pronto(banco);
@@ -93,7 +124,7 @@ function avisa(t) { $("aviso").textContent = t; window.avisaApp?.(t); }
 $("sair").onclick = sai;
 const leTudo = async () => {
   const docs = {};
-  for (const c of COLECOES) (await getDocs(collection(db, c))).forEach(d => { docs[c + "/" + d.id] = d.data(); });
+  for (const c of COLECOES) (await getDocs(collection(db, base + c))).forEach(d => { docs[c + "/" + d.id] = d.data(); });
   return docs;
 };
 $("baixar").onclick = async () => {
@@ -119,8 +150,8 @@ $("arq").onchange = async () => {
     if (atuais.length && !confirm("Trocar todos os dados do app pelos dados do arquivo?")) return;
     // Um lote só: ou troca tudo, ou não muda nada.
     const l = writeBatch(db);
-    for (const k of atuais) if (!x.docs[k]) l.delete(doc(db, k));
-    for (const [k, v] of Object.entries(x.docs)) l.set(doc(db, k), v);
+    for (const k of atuais) if (!x.docs[k]) l.delete(doc(db, base + k));
+    for (const [k, v] of Object.entries(x.docs)) l.set(doc(db, base + k), v);
     await l.commit();
     avisa("Cópia restaurada.");
   } catch (e) { console.error(e); avisa("Não consegui restaurar. Nada mudou."); }

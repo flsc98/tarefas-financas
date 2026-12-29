@@ -1,12 +1,25 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Só o dono lê e grava. Troque SEU_EMAIL pelo seu e-mail do Google ao colar no console do Firebase
-    // (não grave o e-mail neste arquivo, que é público).
-    match /{documento=**} {
-      allow read, write: if request.auth != null
-        && request.auth.token.email == "SEU_EMAIL"
-        && request.auth.token.email_verified == true;
+    // Cada conta só lê e grava os próprios dados. Ao colar no console do Firebase, troque SEU_EMAIL e
+    // OUTRO_EMAIL pelos e-mails do Google, em minúsculas (não grave os e-mails neste arquivo, que é público).
+    function conta(email) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == email;
+    }
+    function dono() { return conta("SEU_EMAIL"); }
+    function convidada() { return conta("OUTRO_EMAIL"); }
+
+    // Dados do dono
+    match /compras/{id} { allow read, write: if dono(); }
+    match /tarefas/{id} { allow read, write: if dono(); }
+    match /config/{id} { allow read, write: if dono(); }
+
+    // Dados da outra conta, em um espaço só dela
+    match /pessoas/{uid}/{colecao}/{id} {
+      allow read, write: if convidada() && request.auth.uid == uid
+        && colecao in ["compras", "tarefas", "config"];
     }
   }
 }

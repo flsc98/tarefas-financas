@@ -15,7 +15,7 @@ App para celular com lista de tarefas e controle financeiro mensal. É HTML puro
 
 1. No [console do Firebase](https://console.firebase.google.com), crie um projeto.
 2. Em Authentication, ative o login do Google. Em Configurações → Domínios autorizados, adicione o domínio do GitHub Pages (`usuario.github.io`).
-3. Em Firestore Database, crie o banco em modo de produção. Na aba Regras, cole o conteúdo de `firestore.rules`, troque `SEU_EMAIL` pelo seu e-mail e publique.
+3. Em Firestore Database, crie o banco em modo de produção. Na aba Regras, cole o conteúdo de `firestore.rules`, troque `SEU_EMAIL` pelo seu e-mail e `OUTRO_EMAIL` pelo e-mail da segunda conta, em minúsculas, e publique. Cada conta tem os próprios dados e não vê os da outra.
 4. Em Configurações do projeto → Seus apps, crie um app Web e copie os valores para `firebase-config.js`.
 
 ## Testar no computador

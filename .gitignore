@@ -1,0 +1,11 @@
+# Dados pessoais e cópias de segurança: nunca entram neste repositório público
+tarefas-financas-*.json
+*dados*.json
+*.xlsx
+*.xls
+*.csv
+*.jsonl
+
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -6,6 +6,7 @@ App para celular com lista de tarefas e controle financeiro mensal. É HTML puro
 - `dados.js`: login do Google, Firestore e cópia de segurança.
 - `firebase-config.js`: dados do projeto Firebase.
 - `firestore.rules`: quem pode ler e gravar.
+- `instalar.js`: botão de instalar e passo a passo do iPhone.
 - `sw.js` e `manifest.webmanifest`: instalação na tela inicial e uso sem internet.
 
 **Este repositório é público. Não coloque nele lançamentos, valores nem e-mail.**

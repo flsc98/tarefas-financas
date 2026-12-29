@@ -9,7 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tarefas">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<script>addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.convite=e})</script>
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1b0d19);--ink:light-dark(#2a0f26,#f8e9f1);--soft:light-dark(#735a6e,#bda3b6);--line:light-dark(#ecdfe7,#3b2337);--top:light-dark(#4a1942,#35112f);--pink:light-dark(#f8dfe9,#4a2543);--hot:light-dark(#c8420b,#ff9560);--fill:#ff6b2c;--bar:light-dark(#7a2f6e,#d58bc6);--btn:light-dark(#4a1942,#f3c6dc);--btnink:light-dark(#fff,#35112f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -84,7 +85,7 @@ fieldset input:checked+span{background:var(--btn);color:var(--btnink);border-col
 @supports(-webkit-touch-callout:none){input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-align:left}}
 @media(max-width:380px){.big{font-size:36px}.io div{font-size:14px}}
 #porta{position:fixed;inset:0;z-index:20;background:var(--top);color:#fff;display:grid;place-items:center;padding:24px;text-align:center}#porta h1{margin-bottom:12px}#porta .pri{background:#f3c6dc;color:#35112f}#porta .link{color:#f3c6dc}#porta div{display:grid;justify-items:center;gap:14px}#porta p{margin:0}
-#pe{margin-top:40px}#pe p{margin:0}#pe button{min-height:44px}
+#guia ol{margin:0;padding-left:22px;display:grid;gap:10px}#pe{margin-top:40px}#pe p{margin:0}#pe button{min-height:44px}
 </style></head><body>
 <main>
 <section id="pt">
@@ -103,6 +104,7 @@ fieldset input:checked+span{background:var(--btn);color:var(--btnink);border-col
 <dialog id="dlg"><form id="frm" novalidate></form></dialog>
 <div id="toast" role="status" hidden></div>
 <script type="module" src="dados.js"></script>
+<script type="module" src="instalar.js"></script>
 <script type="module">
 {
 const $=i=>document.getElementById(i);

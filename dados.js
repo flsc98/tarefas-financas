@@ -4,7 +4,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator,
-  collection, doc, getDocs, getDocFromServer, onSnapshot, setDoc, deleteDoc, writeBatch
+  collection, doc, getDocs, getDocsFromServer, getDocFromServer, onSnapshot, setDoc, deleteDoc, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth, connectAuthEmulator, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut
@@ -138,11 +138,42 @@ $("baixar").onclick = async () => {
 };
 const valida = x => x?.versao === 1 && ehObj(x.docs) && Object.keys(x.docs).length > 0 && Object.keys(x.docs).length < 450 &&
   Object.entries(x.docs).every(([k, v]) => /^(compras|tarefas|config)\/[\w-]+$/.test(k) && ehObj(v));
+// Arquivo só do trabalho (versao 2, tipo "trabalho"): entra junto com o que já existe. O que tem o mesmo id não é trocado.
+const validaTrab = x => x?.versao === 2 && x.tipo === "trabalho" && ehObj(x.docs) && Object.keys(x.docs).length > 0 && Object.keys(x.docs).length < 450 &&
+  Object.entries(x.docs).every(([k, v]) => /^config\/(trabalho|trab-\d{4}-\d{2})$/.test(k) && ehObj(v));
+const falta = (novo, tem) => {
+  const r = {};
+  for (const [k, v] of Object.entries(novo)) {
+    if (tem?.[k] === undefined) r[k] = v;
+    else if (["dias", "custos", "pecas", "plano"].includes(k)) {
+      const n = Object.entries(v).filter(([id]) => tem[k][id] === undefined);
+      if (n.length) r[k] = Object.fromEntries(n);
+    }
+  }
+  return r;
+};
+async function importaTrabalho(x) {
+  if (!navigator.onLine) return avisa("Para importar, conecte à internet. Nada mudou.");
+  try {
+    const tem = {}; let n = 0;
+    (await getDocsFromServer(collection(db, base + "config"))).forEach(d => { tem["config/" + d.id] = d.data(); });
+    const l = writeBatch(db);
+    for (const [k, v] of Object.entries(x.docs)) {
+      const f = falta(v, tem[k]);
+      if (Object.keys(f).length) { l.set(doc(db, base + k), f, { merge: true }); n++; }
+    }
+    if (!n) return avisa("Estes dados já estavam no app. Nada mudou.");
+    await l.commit();
+    avisa("Dados do trabalho importados.");
+    location.hash = "#trabalho";
+  } catch (e) { console.error(e); avisa("Não consegui importar. Nada mudou."); }
+}
 $("abrir").onclick = () => $("arq").click();
 $("arq").onchange = async () => {
   const f = $("arq").files[0]; $("arq").value = "";
   if (!f) return;
   let x; try { x = JSON.parse(await f.text()); } catch {}
+  if (validaTrab(x)) return importaTrabalho(x);
   if (!valida(x)) return avisa("Este arquivo não é uma cópia do app. Nada mudou.");
   if (!navigator.onLine) return avisa("Para restaurar, conecte à internet. Nada mudou.");
   try {

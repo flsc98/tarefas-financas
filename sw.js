@@ -1,6 +1,6 @@
 // Abre sem internet: tenta a rede primeiro e usa a cópia guardada quando ela falha.
-const CACHE = 'app-v6';
-const BASE = ['./', 'index.html', 'dados.js', 'firebase-config.js', 'instalar.js', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
+const CACHE = 'app-v7';
+const BASE = ['./', 'index.html', 'dados.js', 'trabalho.js', 'firebase-config.js', 'instalar.js', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
 // Já guarda o Firebase na primeira visita, para abrir sem internet logo depois de instalar.
 const FIREBASE = ['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}.js`);
 self.addEventListener('install', e => {

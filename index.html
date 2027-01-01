@@ -213,6 +213,9 @@ const soma=a=>a.reduce((s,e)=>s+(+e.v||0),0);
 // Dinheiro guardado: compras/AAAA-MM tem gua{id:{n: reserva, v, d}}, com v negativo quando sai da reserva.
 // Não é despesa nem entra nas contas: só desconta do saldo do mês e soma no valor da reserva (res).
 const guardado=D=>soma(vivos(D?.gua));
+// Antes, guardar era uma despesa da categoria Caixinha. Esses lançamentos seguem salvos assim, mas as telas os mostram como dinheiro guardado.
+const gastos=D=>vivos(D?.desp).filter(e=>e.c!=='Caixinha');
+const antigas=D=>vivos(D?.desp).filter(e=>e.c==='Caixinha');
 const cent=v=>Math.round(v*100)/100;
 // Grava o lançamento g e ajusta as reservas em dif{nome:valor}. Os meses seguintes que ainda têm o valor herdado deste acompanham.
 function guarda(m,g,dif){
@@ -325,33 +328,33 @@ async function garante(k){
  return true}
 const montar=ks=>`<div class="box"><p>${ks.length?'As contas fixas, as parcelas em aberto e o orçamento vêm do mês anterior. Depois é só ajustar os valores.':'Nenhum mês foi criado ainda.'}</p><button class="pri" data-montar="${mes}">Montar ${nomeMes(mes).split(' ')[0].toLowerCase()}</button></div>`;
 const limMes=ks=>[!ks.length||mes<=ks[0],mes>=addM(hoje().slice(0,7),12)];
-const ICO={receitas:'M10 16V4M5 9l5-5 5 5',despesas:'M10 4v12M5 11l5 5 5-5',reservas:'M3 7h14v10H3zM5 7V4h10v3M10 11v2'};
+const ICO={receitas:'M10 16V4M5 9l5-5 5 5',despesas:'M10 4v12M5 11l5 5 5-5',guardado:'M10 3v8M6.5 7.5 10 11l3.5-3.5M3 11v5h14v-5',reservas:'M3 7h14v10H3zM5 7V4h10v3M10 11v2'};
 function rFin(){
  const ks=Object.keys(meses).sort(),D=meses[mes];
  $('mnome').innerHTML=`${nomeMes(mes)}<small>faturas vencem em ${MES[+addM(mes,1).slice(5)-1]}</small>`;
  [$('ant').disabled,$('prox').disabled]=limMes(ks);
  if(!okM){$('resumo').textContent=erro||'Carregando…';$('fin').innerHTML='';return}
  if(!D){$('resumo').innerHTML='<div class="big">Sem lançamentos</div>';$('fin').innerHTML=montar(ks);return}
- const R=vivos(D.rec),E=vivos(D.desp),tr=soma(R),te=soma(E),gu=guardado(D),s=tr-te-gu;
+ const R=vivos(D.rec),E=gastos(D),tr=soma(R),te=soma(E),gu=guardado(D)+soma(antigas(D)),s=tr-te-gu;
  const z=Math.abs(s)<.005;
- $('resumo').innerHTML=`<div>Saldo do mês</div><div class="big ${z?'':s<0?'neg':'pos'}">${brl(s)}</div>${Math.abs(gu)<.005?'':`<p>${gu>0?'Guardado':'Retirado'} no mês ${brl(Math.abs(gu))}</p>`}<p>Acumulado ${brl(saldoAte(mes))}</p>`;
- const campo=(h,n,v)=>`<a href="#${h}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${ICO[h]}"/></svg><small>${n}</small>${brl(v)}</a>`;
+ $('resumo').innerHTML=`<div>Saldo do mês</div><div class="big ${z?'':s<0?'neg':'pos'}">${brl(s)}</div><p>Acumulado ${brl(saldoAte(mes))}</p>`;
+ const campo=(h,n,v,i=h)=>`<a href="#${h}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${ICO[i]}"/></svg><small>${n}</small>${brl(v)}</a>`;
  const cs=[...new Set([...CATS,...E.map(e=>e.c)])];
  const orcT=soma(Object.values(D.orc||{}).map(v=>({v})));
  const linha=(n,v,o,b)=>{const u=o?v/o:v?1:0;return`<${b?`button data-cat="${esc(n)}" aria-pressed="${filtro===n}"`:'div'} class="cat ${o&&v>o+.004?'over':''}"><span><b style="font-weight:600">${esc(n)}</b><em><b>${brl(v)}</b>${o?' de '+brl(o):''}</em></span>${o?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,u*100))}%"></i></div>`:''}</${b?'button':'div'}>`};
- let H=`<div class="campos">${campo('receitas','Receitas',tr)}${campo('despesas','Despesas',te)}${campo('reservas','Reservas',soma(reservas(D).map(([,v])=>({v}))))}</div>`;
- if(opc.orcamento!==false){H+=`<h2>Orçamento<button data-orc>Ajustar</button></h2>`+cs.map(c=>{const o=+(D.orc||{})[c]||0;return[c,soma(E.filter(e=>e.c===c))+(c==='Caixinha'&&o?Math.max(0,gu):0),o]}).filter(([,v,o])=>v||o).map(([c,v,o])=>linha(c,v,o,1)).join('');
- const gast=soma(E.filter(e=>e.c!=='Caixinha')),oG=orcT-(+(D.orc||{}).Caixinha||0);
+ let H=`<div class="campos quatro">${campo('receitas','Receitas',tr)}${campo('despesas','Despesas',te)}${campo('reservas',gu<-.004?'Retirado no mês':'Guardado no mês',Math.abs(gu),'guardado')}${campo('reservas','Total em reservas',soma(reservas(D).map(([,v])=>({v}))))}</div>`;
+ if(opc.orcamento!==false){H+=`<h2>Orçamento<button data-orc>Ajustar</button></h2>`+cs.map(c=>{const o=+(D.orc||{})[c]||0;return[c,c==='Caixinha'?o&&Math.max(0,gu):soma(E.filter(e=>e.c===c)),o]}).filter(([,v,o])=>v||o).map(([c,v,o])=>linha(c,v,o,c!=='Caixinha')).join('');
+ const gast=te,oG=orcT-(+(D.orc||{}).Caixinha||0);
  if(oG)H+=`<p class="hint" style="margin-top:8px">${gast>oG?`Passou ${brl(gast-oG)} do orçamento de ${brl(oG)}.`:`Restam ${brl(oG-gast)} do orçamento de ${brl(oG)}.`}</p>`}
  const L=doMes(mes),fp=soma(L.map(e=>({v:e.falta}))),vv=mes>=INICIO;
- if(L.length)H+=`<h2>Contas do mês<button data-meios>Vencimentos</button></h2><ul>${L.map(e=>`<li class="row">${vv?ckConta(e):''}<${e.fat?'span':'button'} class="t" ${e.fat?'':`data-desp="${esc(e.id)}" data-m="${mes}"`}>${esc(e.n)}<small class="${e.falta&&e.venc&&e.venc<=hoje()?'late':''}">${!e.falta&&vv?'Paga':e.venc?'Vence '+esc(curto(e.venc)):vv?'Sem vencimento, toque para definir':'Conta avulsa'}</small></${e.fat?'span':'button'}><span class="v">${brl(e.v)}</span></li>`).join('')}</ul>${vv?`<p class="hint" style="margin-top:8px">${fp?`Falta pagar ${brl(fp)}.`:'Tudo pago.'} Já saiu ${brl(soma(E.filter(e=>e.c!=='Caixinha'))-fp)}.</p>`:''}`;
+ if(L.length)H+=`<h2>Contas do mês<button data-meios>Vencimentos</button></h2><ul>${L.map(e=>`<li class="row">${vv?ckConta(e):''}<${e.fat?'span':'button'} class="t" ${e.fat?'':`data-desp="${esc(e.id)}" data-m="${mes}"`}>${esc(e.n)}<small class="${e.falta&&e.venc&&e.venc<=hoje()?'late':''}">${!e.falta&&vv?'Paga':e.venc?'Vence '+esc(curto(e.venc)):vv?'Sem vencimento, toque para definir':'Conta avulsa'}</small></${e.fat?'span':'button'}><span class="v">${brl(e.v)}</span></li>`).join('')}</ul>${vv?`<p class="hint" style="margin-top:8px">${fp?`Falta pagar ${brl(fp)}.`:'Tudo pago.'} Já saiu ${brl(te-fp)}.</p>`:''}`;
  H+=`<h2>Despesas${filtro?`<button data-cat="${esc(filtro)}">Ver todas</button>`:''}</h2><input id="busca" type="search" placeholder="Buscar despesa" aria-label="Buscar despesa" value="${esc(busca)}"><ul id="ldesp"></ul>`;
  const f=document.activeElement?.id==='busca'?$('busca').selectionStart:null;
  $('fin').innerHTML=H;rDesp();
  if(f!=null){$('busca').focus();$('busca').setSelectionRange(f,f)}
 }
 const nd=(n,v)=>`${n} ${n===1?'despesa':'despesas'}, ${brl(v)}`;
-function rDesp(){const pg=location.hash==='#despesas',q=busca.toLowerCase(),L=vivos(meses[mes]?.desp).filter(e=>(!filtro||e.c===filtro)&&(!pg||!filtroP||chave(e.p)===filtroP)&&(e.n+' '+nomeP(e.p)).toLowerCase().includes(q)).sort((a,b)=>(b.d||'').localeCompare(a.d||'')||(b.o??0)-(a.o??0));
+function rDesp(){const pg=location.hash==='#despesas',q=busca.toLowerCase(),L=gastos(meses[mes]).filter(e=>(!filtro||e.c===filtro)&&(!pg||!filtroP||chave(e.p)===filtroP)&&(e.n+' '+nomeP(e.p)).toLowerCase().includes(q)).sort((a,b)=>(b.d||'').localeCompare(a.d||'')||(b.o??0)-(a.o??0));
  if(pg)$('nsel').textContent=nd(L.length,soma(L));
  $('ldesp').innerHTML=L.map(e=>`<li class="row"><button class="t" data-desp="${esc(e.id)}" data-m="${mes}">${esc(e.n)}<small>${esc([e.d?curto(e.d):e.venc?'vence '+curto(e.venc):'',e.c,nomeP(e.p),e.par?e.par.join(' de '):''].filter(Boolean).join(' · '))}</small></button><span class="v ed">${brl(e.v)}</span></li>`).join('')||'<li class="hint" style="padding:14px 0">Nenhuma despesa encontrada.</li>'}
 
@@ -361,13 +364,13 @@ const vazio=t=>`<li class="hint" style="padding:14px 0">${t}</li>`;
 const SUB={
  receitas:{t:'Receitas',b:'Adicionar receita',add:()=>abre('rec'),total:D=>soma(vivos(D.rec)),
   h(D){const R=vivos(D.rec),tr=soma(R);return`<h2>Meta do mês<button data-meta>${D.meta?'Ajustar':'Definir'}</button></h2>${D.meta?`<div class="cat"><span><b style="font-weight:600">${Math.round(tr/D.meta*100)}% da meta</b><em>de ${brl(+D.meta)}</em></span><div class="bar"><i style="width:${Math.max(0,Math.min(100,tr/D.meta*100))}%"></i></div></div>`:'<p class="hint">Sem meta neste mês.</p>'}<h2>Lançamentos</h2><ul>${R.map(e=>linhaV(`data-rec="${esc(e.id)}"`,e.n,e.v)).join('')||vazio('Nenhuma receita lançada.')}</ul>`}},
- despesas:{t:'Despesas',b:'Lançar despesa',add:()=>abre('desp'),total:D=>soma(vivos(D.desp)),
-  h(D){const E=vivos(D.desp),op=(v,n,s)=>`<option value="${esc(v)}" ${v===s?'selected':''}>${esc(n)}</option>`,ks=[...new Set(E.map(e=>chave(e.p)).filter(Boolean))];
+ despesas:{t:'Despesas',b:'Lançar despesa',add:()=>abre('desp'),total:D=>soma(gastos(D)),
+  h(D){const E=gastos(D),op=(v,n,s)=>`<option value="${esc(v)}" ${v===s?'selected':''}>${esc(n)}</option>`,ks=[...new Set(E.map(e=>chave(e.p)).filter(Boolean))];
    if(filtroP&&!ks.includes(filtroP))filtroP='';
-   return`<div class="two" style="margin:18px 0 12px"><label>Categoria<select id="fcat">${op('','Todas',filtro)}${[...new Set([...CATS,...E.map(e=>e.c).filter(Boolean)])].map(c=>op(c,c,filtro)).join('')}</select></label><label>Pagamento<select id="fmeio">${op('','Todos',filtroP)}${ks.map(k=>op(k,nomeP(E.find(e=>chave(e.p)===k).p),filtroP)).join('')}</select></label></div><input id="busca" type="search" placeholder="Buscar despesa" aria-label="Buscar despesa" value="${esc(busca)}"><p class="hint" id="nsel" style="margin-top:12px"></p><ul id="ldesp"></ul>`}},
+   return`<div class="two" style="margin:18px 0 12px"><label>Categoria<select id="fcat">${op('','Todas',filtro)}${[...new Set([...CATS.filter(c=>c!=='Caixinha'),...E.map(e=>e.c).filter(Boolean)])].map(c=>op(c,c,filtro)).join('')}</select></label><label>Pagamento<select id="fmeio">${op('','Todos',filtroP)}${ks.map(k=>op(k,nomeP(E.find(e=>chave(e.p)===k).p),filtroP)).join('')}</select></label></div><input id="busca" type="search" placeholder="Buscar despesa" aria-label="Buscar despesa" value="${esc(busca)}"><p class="hint" id="nsel" style="margin-top:12px"></p><ul id="ldesp"></ul>`}},
  reservas:{t:'Reservas',b:'Guardar dinheiro',add:()=>abre('guardar',null,mes),total:D=>soma(reservas(D).map(([,v])=>({v}))),
-  h(D){const G=vivos(D.gua).sort((a,b)=>b.d.localeCompare(a.d)||b.id.localeCompare(a.id)),gu=guardado(D),rs=reservas(D),A=meses[addM(mes,-1)],dif=this.total(D)-(A?this.total(A):0);
-   return`<h2>Onde está guardado${rs.length>1?'<button data-res>Atualizar todas</button>':''}</h2><ul>${rs.map(([n,v])=>linhaV(`data-reserva="${esc(n)}"`,n,+v)).join('')||vazio('Nenhuma reserva neste mês.')}</ul><button class="link" data-reserva="">Adicionar reserva</button><p class="hint" style="margin-top:12px">${D.resData?'Atualizado em '+esc(curto(D.resData))+'. ':''}${A?Math.abs(dif)<.005?'Igual ao mês anterior.':`${dif>0?'Subiu':'Caiu'} ${brl(Math.abs(dif))} em relação ao mês anterior.`:''}</p><h2>Guardado no mês${G.length?`<span>${brl(gu)}</span>`:''}</h2><ul>${G.map(e=>linhaV(`data-guarda="${esc(e.id)}"`,e.n,e.v,curto(e.d)+(e.v<0?', retirado':''))).join('')||vazio('Nada guardado neste mês. O que você guardar sai do saldo do mês, sem contar como despesa.')}</ul>`}},
+  h(D){const G=[...vivos(D.gua),...antigas(D).map(e=>({...e,desp:1}))].sort((a,b)=>(b.d||'').localeCompare(a.d||'')||b.id.localeCompare(a.id)),gu=soma(G),rs=reservas(D),A=meses[addM(mes,-1)],dif=this.total(D)-(A?this.total(A):0);
+   return`<h2>Onde está guardado${rs.length>1?'<button data-res>Atualizar todas</button>':''}</h2><ul>${rs.map(([n,v])=>linhaV(`data-reserva="${esc(n)}"`,n,+v)).join('')||vazio('Nenhuma reserva neste mês.')}</ul><button class="link" data-reserva="">Adicionar reserva</button><p class="hint" style="margin-top:12px">${D.resData?'Atualizado em '+esc(curto(D.resData))+'. ':''}${A?Math.abs(dif)<.005?'Igual ao mês anterior.':`${dif>0?'Subiu':'Caiu'} ${brl(Math.abs(dif))} em relação ao mês anterior.`:''}</p><h2>Guardado no mês${G.length?`<span>${brl(gu)}</span>`:''}</h2><ul>${G.map(e=>linhaV(e.desp?`data-desp="${esc(e.id)}" data-m="${mes}"`:`data-guarda="${esc(e.id)}"`,e.n,e.v,[e.d?curto(e.d):'',e.desp?'lançado como despesa':e.v<0?'retirado':''].filter(Boolean).join(', '))).join('')||vazio('Nada guardado neste mês. O que você guardar sai do saldo do mês, sem contar como despesa.')}</ul>`}},
  meios:{t:'Meios de pagamento',b:'Adicionar meio de pagamento',add:()=>abre('meio'),
   h(){const T=meios().filter(e=>!e.x),g=(t,L)=>L.length?`<h2>${t}</h2><ul>${L.map(e=>linhaV(`data-meio="${esc(e.k)}"`,e.n,null,e.tipo==='cartao'?`Vence dia ${e.dia}${e.fecha?`, fecha dia ${e.fecha}`:''}`:TIPO[e.tipo])).join('')}</ul>`:'';
    return g('Cartões de crédito',T.filter(e=>e.tipo==='cartao'))+g('Outros',T.filter(e=>e.tipo!=='cartao'))}}};
